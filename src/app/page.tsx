@@ -131,6 +131,7 @@ export default function HomePage() {
             locale={locale}
             onNavigateToPeriod={navigateToPeriod}
             onNavigateToBranch={navigateToBranch}
+            onNavigateToSource={navigateToSource}
           />
         )}
 
@@ -169,18 +170,28 @@ export default function HomePage() {
             <p>{copy.distinctionNotice}</p>
           </div>
           <div className="flex flex-wrap gap-3 font-semibold text-[#0e7490]">
-            {(["home", "timeline", "tree", "alphabets", "atlas", "artifacts", "sources"] as const).map(
-              (sec) => (
-                <button
-                  key={sec}
-                  type="button"
-                  onClick={() => navigateToSection(sec)}
-                  className="focus-museum hover:underline"
-                >
-                  {copy.nav[sec]}
-                </button>
-              )
-            )}
+            {(
+              [
+                { id: "home", key: "home" },
+                { id: "early-states", key: "earlyStates" },
+                { id: "timeline", key: "timeline" },
+                { id: "tree", key: "tree" },
+                { id: "alphabets", key: "alphabets" },
+                { id: "atlas", key: "atlas" },
+                { id: "literature", key: "literature" },
+                { id: "artifacts", key: "artifacts" },
+                { id: "sources", key: "sources" },
+              ] as const
+            ).map(({ id, key }) => (
+              <button
+                key={id}
+                type="button"
+                onClick={() => navigateToSection(id)}
+                className="focus-museum hover:underline"
+              >
+                {copy.nav[key]}
+              </button>
+            ))}
           </div>
         </div>
       </footer>

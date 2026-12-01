@@ -7,9 +7,15 @@ import {
   Copy,
   Check,
   Search,
+  ShieldCheck,
 } from "lucide-react";
 import { Locale, UI_COPY } from "@/data/i18n";
-import { ACADEMIC_SOURCES, AcademicSource } from "@/data/bibliography";
+import {
+  ACADEMIC_SOURCES,
+  EVIDENCE_LABELS,
+  type AcademicSource,
+  type EvidenceLevel,
+} from "@/data/bibliography";
 
 interface BibliographySectionProps {
   locale: Locale;
@@ -18,27 +24,38 @@ interface BibliographySectionProps {
 
 type SourceTypeFilter = "all" | AcademicSource["type"];
 
+const EVIDENCE_STYLES: Record<EvidenceLevel, string> = {
+  primary_supported: "bg-emerald-50 text-emerald-800 border-emerald-200",
+  multi_academic: "bg-[#0e7490]/10 text-[#0e7490] border-[#0e7490]/30",
+  strong_consensus: "bg-[#0f172a]/10 text-[#0f172a] border-[#0f172a]/25",
+  debated: "bg-amber-50 text-amber-800 border-amber-300",
+  hypothesis: "bg-rose-50 text-rose-800 border-rose-200",
+};
+
 export function BibliographySection({
   locale,
   highlightedSourceId,
 }: BibliographySectionProps) {
   const copy = UI_COPY[locale];
   const [typeFilter, setTypeFilter] = useState<SourceTypeFilter>("all");
+  const [evidenceFilter, setEvidenceFilter] = useState<EvidenceLevel | "all">("all");
   const [query, setQuery] = useState("");
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
   const filteredSources = useMemo(() => {
     return ACADEMIC_SOURCES.filter((src) => {
       const matchesType = typeFilter === "all" || src.type === typeFilter;
+      const matchesEvidence =
+        evidenceFilter === "all" || src.evidenceLevel === evidenceFilter;
       const q = query.trim().toLowerCase();
       const matchesQuery =
         !q ||
         src.citation.toLowerCase().includes(q) ||
         src.authorOrInstitution.toLowerCase().includes(q) ||
         src.supports[locale].toLowerCase().includes(q);
-      return matchesType && matchesQuery;
+      return matchesType && matchesEvidence && matchesQuery;
     });
-  }, [typeFilter, query, locale]);
+  }, [typeFilter, evidenceFilter, query, locale]);
 
   const handleCopy = async (id: string, citation: string) => {
     try {
@@ -51,7 +68,7 @@ export function BibliographySection({
   };
 
   const typeLabels: Record<SourceTypeFilter, { tr: string; en: string }> = {
-    all: { tr: "Tümü", en: "All" },
+    all: { tr: `Tümü (${ACADEMIC_SOURCES.length})`, en: `All (${ACADEMIC_SOURCES.length})` },
     book: { tr: "Kitap", en: "Book" },
     encyclopedia: { tr: "Ansiklopedi", en: "Encyclopedia" },
     unesco: { tr: "UNESCO", en: "UNESCO" },
@@ -68,10 +85,76 @@ export function BibliographySection({
         </h2>
         <p className="mt-1 text-sm text-[#0f172a]/70">
           {locale === "tr"
-            ? "Atlastaki tüm tarihsel dönemler, sınıflandırmalar ve eser künyeleri aşağıdaki hakemli ve kurumsal kaynaklara dayanmaktadır."
-            : "All historical periods, classifications, and artifact records in this atlas are grounded in the peer-reviewed and institutional sources below."}
+            ? `Atlastaki tüm tarihsel dönemler, 38 dil künyesi, 10 yazı sistemi, 7 yazıt ve 16 coğrafi bölge aşağıdaki ${ACADEMIC_SOURCES.length} doğrulanmış akademik ve kurumsal kaynağa dayanmaktadır.`
+            : `All historical periods, 38 language records, 10 scripts, 7 inscriptions, and 16 regions are grounded in the ${ACADEMIC_SOURCES.length} verified academic and institutional sources below.`}
         </p>
       </div>
+
+      {/* Research Methodology & Confidence Scale Panel */}
+      <section className="rounded-2xl border border-[#e2dacb] bg-[#0f172a] p-6 text-[#f8f6f1] shadow-sm">
+        <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-[#fbbf24]">
+          <ShieldCheck className="h-4 w-4" />
+          <span>
+            {locale === "tr"
+              ? "Araştırma Metodolojisi ve Bilimsel Güven Ölçeği"
+              : "Research Methodology & Epistemic Confidence Scale"}
+          </span>
+        </div>
+        <div className="mt-4 grid gap-4 md:grid-cols-2">
+          <div className="space-y-2 text-xs leading-relaxed text-[#cbd5e1]">
+            <p>
+              <strong className="text-white">
+                {locale === "tr" ? "1. Kaynak Önceliği: " : "1. Source Hierarchy: "}
+              </strong>
+              {locale === "tr"
+                ? "Hakemli makaleler, üniversite yayınları, akademik gramerler/sözlükler, TDK, TDV İslâm Ansiklopedisi, UNESCO, Türk Akademisi ve kurumsal dijital arşivler (BBAW, Unicode) esas alınır; Vikipedi akademik kanıt olarak kullanılmaz."
+                : "Prioritizes peer-reviewed journals, university presses, scholarly grammars, TDK, TDV, UNESCO, Turkic Academy, and archives (BBAW, Unicode); Wikipedia is never cited as academic proof."}
+            </p>
+            <p>
+              <strong className="text-white">
+                {locale === "tr" ? "2. Temel Bilimsel Ayrımlar: " : "2. Core Distinctions: "}
+              </strong>
+              {locale === "tr"
+                ? "Kuramsal rekonstrüksiyon (Proto-Türkçe) ile yazılı belge (Orhon) ayrılır; Xiongnu/Hun dilsel tartışmaları gizlenmez; Osmanlı Türkçesi ayrı bir dil ailesi sayılmaz; Türk dilleri Türkiye Türkçesinin ağızlarına indirgenmez."
+                : "Separates theoretical reconstruction (Proto-Turkic) from attested records (Orkhon), transparently flags Xiongnu debates, treats Ottoman as historical Turkish, and distinguishes Turkic languages from dialects."}
+            </p>
+          </div>
+          <div className="space-y-1.5">
+            <div className="text-[11px] font-bold uppercase tracking-wider text-[#7dd3fc]">
+              {locale === "tr" ? "Kanıt / Güven Düzeyi Filtresi" : "Filter by Confidence Level"}
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              <button
+                type="button"
+                onClick={() => setEvidenceFilter("all")}
+                className={`focus-museum rounded-md px-2.5 py-1 text-[11px] font-semibold ${
+                  evidenceFilter === "all"
+                    ? "bg-[#fbbf24] text-[#0f172a]"
+                    : "bg-white/10 text-[#cbd5e1] hover:bg-white/20"
+                }`}
+              >
+                {locale === "tr" ? "Tümü" : "All"}
+              </button>
+              {(["primary_supported", "strong_consensus", "multi_academic", "debated"] as EvidenceLevel[]).map(
+                (lvl) => (
+                  <button
+                    key={lvl}
+                    type="button"
+                    onClick={() => setEvidenceFilter(lvl)}
+                    className={`focus-museum rounded-md px-2.5 py-1 text-[11px] font-semibold ${
+                      evidenceFilter === lvl
+                        ? "bg-[#fbbf24] text-[#0f172a]"
+                        : "bg-white/10 text-[#cbd5e1] hover:bg-white/20"
+                    }`}
+                  >
+                    {EVIDENCE_LABELS[lvl][locale]}
+                  </button>
+                )
+              )}
+            </div>
+          </div>
+        </div>
+      </section>
 
       {/* Filter & Search Bar */}
       <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
@@ -126,6 +209,15 @@ export function BibliographySection({
                     <BookOpen className="h-3 w-3 text-[#38bdf8]" />
                     {typeLabels[src.type][locale]}
                   </span>
+                  {src.evidenceLevel && (
+                    <span
+                      className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${
+                        EVIDENCE_STYLES[src.evidenceLevel]
+                      }`}
+                    >
+                      {EVIDENCE_LABELS[src.evidenceLevel][locale]}
+                    </span>
+                  )}
                   <span className="font-mono text-xs font-bold text-[#b45309]">
                     {src.year}
                   </span>
@@ -178,11 +270,12 @@ export function BibliographySection({
                   </strong>
                   {src.supports[locale]}
                 </span>
-                {src.doi && (
-                  <span className="font-mono text-[11px] text-[#0f172a]/60">
-                    DOI: {src.doi}
+                <div className="flex items-center gap-3 font-mono text-[11px] text-[#0f172a]/60">
+                  {src.doi && <span>DOI: {src.doi}</span>}
+                  <span>
+                    {locale === "tr" ? "Erişim:" : "Accessed:"} {src.accessDate}
                   </span>
-                )}
+                </div>
               </div>
             </article>
           );

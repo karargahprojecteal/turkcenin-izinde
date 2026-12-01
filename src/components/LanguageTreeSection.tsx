@@ -1,10 +1,30 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import { GitBranch, Users, MapPin, Volume2, BookOpen } from "lucide-react";
+import {
+  GitBranch,
+  Users,
+  MapPin,
+  Volume2,
+  BookOpen,
+  Scale,
+  AlertTriangle,
+  History,
+  Link2,
+  Layers,
+} from "lucide-react";
 import { Locale, UI_COPY } from "@/data/i18n";
 import { TURKIC_BRANCHES, TurkicBranch, TurkicLanguageItem } from "@/data/languageFamily";
-import { COMPARATIVE_LEXICON, type ComparativeWordRow } from "@/data/comparativeLexicon";
+import {
+  LANGUAGE_METADATA,
+  CLASSIFICATION_DEBATES,
+  TERMINOLOGY_DISTINCTION,
+} from "@/data/languageMetadata";
+import {
+  COMPARATIVE_LEXICON,
+  COGNATE_VS_LOANWORD_EXAMPLES,
+  type ComparativeWordRow,
+} from "@/data/comparativeLexicon";
 import { ACADEMIC_SOURCES } from "@/data/bibliography";
 
 interface LanguageTreeSectionProps {
@@ -46,13 +66,13 @@ const PHONOLOGY_MATRIX = [
     arghu: "tāğ (Halaçça · uzun ünlü)",
   },
   {
-    feature: { tr: "Söz başı t- ötümlüleşmesi", en: "Initial t- voicing" },
-    proto: "*tāš ('taş')",
+    feature: { tr: "Lambdasizm & t- ötümlüleşmesi ('taş')", en: "Lambdacism & initial t- ('stone')" },
+    proto: "*tiāl₂ / *tāš",
     oghur: "čul (Çuvaşça)",
     oghuz: "taş / daş (Azerbaycan)",
     kipchak: "tas (Kazakça)",
     karluk: "tosh (Özbekçe)",
-    siberian: "taş (Tuvaca)",
+    siberian: "daş (Tuvaca) / taas (Saha)",
     arghu: "tāš (Halaçça)",
   },
 ];
@@ -65,6 +85,11 @@ export function LanguageTreeSection({
 }: LanguageTreeSectionProps) {
   const copy = UI_COPY[locale];
   const [selectedLangId, setSelectedLangId] = useState<string | null>(null);
+
+  const totalLanguages = useMemo(
+    () => TURKIC_BRANCHES.reduce((acc, b) => acc + b.languages.length, 0),
+    []
+  );
 
   const activeBranch: TurkicBranch = useMemo(() => {
     return (
@@ -80,6 +105,16 @@ export function LanguageTreeSection({
     return activeBranch.languages[0];
   }, [activeBranch, selectedLangId]);
 
+  const langMeta = LANGUAGE_METADATA[activeLanguage.id];
+
+  const mergedSourceIds = useMemo(() => {
+    const ids = new Set<string>([
+      ...(langMeta?.sourceIds ?? []),
+      ...activeBranch.sourceIds,
+    ]);
+    return Array.from(ids);
+  }, [langMeta, activeBranch]);
+
   const handleSelectBranch = (branchId: string) => {
     onSelectBranch(branchId);
     const branch = TURKIC_BRANCHES.find((b) => b.id === branchId);
@@ -88,7 +123,6 @@ export function LanguageTreeSection({
     }
   };
 
-  // Coordinates for the 6 branches on the interactive SVG cladogram
   const branchNodes: { id: string; x: number; y: number; shortLabel: string }[] = [
     { id: "oghur", x: 130, y: 295, shortLabel: locale === "tr" ? "Oğur (r/l)" : "Oghur (r/l)" },
     { id: "oghuz", x: 310, y: 295, shortLabel: locale === "tr" ? "Oğuz (GB)" : "Oghuz (SW)" },
@@ -97,6 +131,12 @@ export function LanguageTreeSection({
     { id: "siberian", x: 745, y: 295, shortLabel: locale === "tr" ? "Sibirya (KD)" : "Siberian (NE)" },
     { id: "arghu", x: 875, y: 295, shortLabel: locale === "tr" ? "Arğu (Halaç)" : "Arghu (Khalaj)" },
   ];
+
+  const getStatusLabel = (status: TurkicLanguageItem["status"]) => {
+    if (status === "living") return copy.badges.living;
+    if (status === "endangered") return copy.badges.endangered;
+    return copy.badges.historical;
+  };
 
   return (
     <div className="space-y-8">
@@ -107,8 +147,8 @@ export function LanguageTreeSection({
         </h2>
         <p className="mt-1 text-sm text-[#0f172a]/70">
           {locale === "tr"
-            ? "Proto-Türkçeden Oğur ve Genel Türkçe dallarına ayrılan 6 ana kol. İncelemek istediğiniz dalı veya dili seçin."
-            : "6 major branches splitting from Proto-Turkic into Oghur and Common Turkic. Select any branch or language node to inspect."}
+            ? `Proto-Türkçeden Oğur ve Ortak Türkçe ana kollarına ayrılan 6 dal ve ${totalLanguages} Türk dili kaydı, karşılaştırmalı söz varlığı ve sınıflandırma tartışmaları.`
+            : `6 major branches and ${totalLanguages} Turkic language entries splitting from Proto-Turkic into Oghur and Common Turkic, with comparative lexicon and classification debates.`}
         </p>
       </div>
 
@@ -117,12 +157,12 @@ export function LanguageTreeSection({
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <span className="text-xs font-bold uppercase tracking-wider text-[#0e7490]">
             {locale === "tr"
-              ? "Etkileşimli Türk Dil Ailesi Şeması"
-              : "Interactive Turkic Phylogenetic Tree"}
+              ? `Etkileşimli Türk Dil Ailesi Soyağacı (${totalLanguages} Dil)`
+              : `Interactive Turkic Phylogenetic Tree (${totalLanguages} Languages)`}
           </span>
           <span className="text-xs text-[#0f172a]/60">
             {locale === "tr"
-              ? "Düğüm üzerine tıklayarak dal ayrıntılarını açın"
+              ? "Düğüm üzerine tıklayarak dal ve dil ayrıntılarını açın"
               : "Click a branch node to inspect its languages"}
           </span>
         </div>
@@ -138,7 +178,6 @@ export function LanguageTreeSection({
             }
             className="h-auto min-w-[700px] w-full"
           >
-            {/* Root: Proto-Turkic */}
             <path
               d="M 480 65 L 480 105 L 130 145 M 480 105 L 590 145"
               fill="none"
@@ -146,16 +185,12 @@ export function LanguageTreeSection({
               strokeWidth="2.5"
               strokeDasharray="6 4"
             />
-
-            {/* Common Turkic sub-branches */}
             <path
               d="M 590 185 L 590 220 L 310 220 L 310 265 M 590 220 L 455 220 L 455 265 M 590 220 L 600 265 M 590 220 L 745 220 L 745 265 M 590 220 L 875 220 L 875 265"
               fill="none"
               stroke="#0e7490"
               strokeWidth="2.5"
             />
-
-            {/* Oghur direct line */}
             <path
               d="M 130 185 L 130 265"
               fill="none"
@@ -164,9 +199,9 @@ export function LanguageTreeSection({
             />
 
             {/* Root Box */}
-            <g transform="translate(365, 16)">
+            <g transform="translate(350, 16)">
               <rect
-                width="230"
+                width="260"
                 height="48"
                 rx="10"
                 fill="#0f172a"
@@ -175,25 +210,25 @@ export function LanguageTreeSection({
                 strokeDasharray="5 3"
               />
               <text
-                x="115"
+                x="130"
                 y="22"
                 textAnchor="middle"
                 fill="#fbbf24"
                 fontSize="13"
                 fontWeight="700"
               >
-                {locale === "tr" ? "PROTO-TÜRKÇE" : "PROTO-TURKIC"}
+                {locale === "tr" ? "PROTO-TÜRKÇE (ÖN TÜRKÇE)" : "PROTO-TURKIC"}
               </text>
               <text
-                x="115"
+                x="130"
                 y="38"
                 textAnchor="middle"
                 fill="#cbd5e1"
                 fontSize="10.5"
               >
                 {locale === "tr"
-                  ? "Kuramsal Ata Dil (*r/*l vs *z/*š)"
-                  : "Reconstructed Ancestor (*r/*l vs *z/*š)"}
+                  ? "Kuramsal Ata Dil (*r/*l ↔ *z/*š)"
+                  : "Reconstructed Ancestor (*r/*l ↔ *z/*š)"}
               </text>
             </g>
 
@@ -215,14 +250,14 @@ export function LanguageTreeSection({
                 fontSize="12"
                 fontWeight="700"
               >
-                {locale === "tr" ? "Oğur (r-Türkçesi)" : "Oghur (r-Turkic)"}
+                {locale === "tr" ? "Oğur (r/l-Türkçesi)" : "Oghur (r/l-Turkic)"}
               </text>
             </g>
 
             {/* Macro-group: Common Turkic */}
-            <g transform="translate(475, 145)">
+            <g transform="translate(465, 145)">
               <rect
-                width="230"
+                width="250"
                 height="40"
                 rx="8"
                 fill="#ecfeff"
@@ -230,14 +265,14 @@ export function LanguageTreeSection({
                 strokeWidth="1.5"
               />
               <text
-                x="115"
+                x="125"
                 y="25"
                 textAnchor="middle"
                 fill="#0e7490"
                 fontSize="12"
                 fontWeight="700"
               >
-                {locale === "tr" ? "Genel Türkçe (z-Türkçesi)" : "Common Turkic (z-Turkic)"}
+                {locale === "tr" ? "Ortak / Genel Türkçe (z/š-Türkçesi)" : "Common Turkic (z/š-Turkic)"}
               </text>
             </g>
 
@@ -318,8 +353,11 @@ export function LanguageTreeSection({
                   ? "Oğur Ana Kolu"
                   : "Oghur Macro-Group"
                 : locale === "tr"
-                ? "Genel Türkçe Ana Kolu"
+                ? "Ortak (Genel) Türkçe Ana Kolu"
                 : "Common Turkic Macro-Group"}
+            </span>
+            <span className="font-mono text-xs text-[#0f172a]/60">
+              {activeBranch.languages.length} {locale === "tr" ? "kayıtlı dil" : "listed languages"}
             </span>
           </div>
 
@@ -346,6 +384,19 @@ export function LanguageTreeSection({
             <div className="grid gap-2.5 sm:grid-cols-2">
               {activeBranch.languages.map((lang) => {
                 const isLangActive = lang.id === activeLanguage.id;
+                const badgeStyle =
+                  lang.status === "living"
+                    ? isLangActive
+                      ? "bg-[#0e7490] text-white"
+                      : "bg-[#0e7490]/15 text-[#0e7490]"
+                    : lang.status === "endangered"
+                    ? isLangActive
+                      ? "bg-amber-600 text-white"
+                      : "bg-amber-100 text-amber-800"
+                    : isLangActive
+                    ? "bg-slate-600 text-white"
+                    : "bg-slate-200 text-slate-700";
+
                 return (
                   <button
                     key={lang.id}
@@ -363,17 +414,9 @@ export function LanguageTreeSection({
                         {lang.name[locale]}
                       </span>
                       <span
-                        className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${
-                          lang.status === "living"
-                            ? isLangActive
-                              ? "bg-[#0e7490] text-white"
-                              : "bg-[#0e7490]/15 text-[#0e7490]"
-                            : "bg-[#b45309]/20 text-[#b45309]"
-                        }`}
+                        className={`shrink-0 rounded px-1.5 py-0.5 text-[10px] font-semibold ${badgeStyle}`}
                       >
-                        {lang.status === "living"
-                          ? copy.badges.living
-                          : copy.badges.historical}
+                        {getStatusLabel(lang.status)}
                       </span>
                     </div>
                     <div
@@ -393,16 +436,12 @@ export function LanguageTreeSection({
         {/* Selected Language Card */}
         <div className="flex flex-col justify-between rounded-2xl border border-[#e2dacb] bg-[#0f172a] p-6 text-[#f8f6f1] shadow-sm lg:col-span-5">
           <div className="space-y-4">
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-bold uppercase tracking-widest text-[#7dd3fc]">
                 {locale === "tr" ? "Seçili Dil Künyesi" : "Language Profile"}
               </span>
               <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-[11px] font-semibold text-[#fbbf24]">
-                {activeLanguage.status === "living"
-                  ? copy.badges.living
-                  : activeLanguage.status === "endangered"
-                  ? copy.badges.endangered
-                  : copy.badges.historical}
+                {getStatusLabel(activeLanguage.status)}
               </span>
             </div>
 
@@ -413,24 +452,32 @@ export function LanguageTreeSection({
               <p className="mt-1 font-mono text-sm text-[#7dd3fc]">
                 {activeLanguage.nativeName}
               </p>
+              {langMeta && (
+                <p className="mt-1 text-xs font-medium text-[#fbbf24]">
+                  {langMeta.subgroup[locale]}
+                </p>
+              )}
             </div>
 
-            <div className="space-y-2.5 border-t border-white/15 pt-4 text-sm">
+            <div className="space-y-2.5 border-t border-white/15 pt-4 text-xs leading-relaxed">
               <div className="flex items-start gap-2.5">
                 <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#fbbf24]" />
                 <div>
-                  <span className="text-xs text-[#94a3b8]">
-                    {locale === "tr" ? "Ülkeler / Coğrafya: " : "Countries / Region: "}
+                  <span className="text-[#94a3b8]">
+                    {locale === "tr" ? "Coğrafya: " : "Geography: "}
                   </span>
-                  <span>{activeLanguage.countries[locale]} ({activeLanguage.region[locale]})</span>
+                  <span>
+                    {activeLanguage.countries[locale]} ({activeLanguage.region[locale]})
+                  </span>
                 </div>
               </div>
+
               {activeLanguage.speakersApprox && (
                 <div className="flex items-start gap-2.5">
                   <Users className="mt-0.5 h-4 w-4 shrink-0 text-[#7dd3fc]" />
                   <div>
-                    <span className="text-xs text-[#94a3b8]">
-                      {locale === "tr" ? "Konuşur Sayısı: " : "Approx. Speakers: "}
+                    <span className="text-[#94a3b8]">
+                      {locale === "tr" ? "Konuşur Sayısı: " : "Speakers: "}
                     </span>
                     <span>{activeLanguage.speakersApprox}</span>
                     <span className="ml-1.5 text-[11px] text-[#94a3b8]">
@@ -439,15 +486,53 @@ export function LanguageTreeSection({
                   </div>
                 </div>
               )}
+
+              {langMeta && (
+                <div className="flex items-start gap-2.5">
+                  <Layers className="mt-0.5 h-4 w-4 shrink-0 text-emerald-300" />
+                  <div>
+                    <span className="text-[#94a3b8]">
+                      {locale === "tr" ? "Standartlaşma: " : "Standardization: "}
+                    </span>
+                    <span>{langMeta.standardization[locale]}</span>
+                  </div>
+                </div>
+              )}
+
               <div className="flex items-start gap-2.5">
                 <Volume2 className="mt-0.5 h-4 w-4 shrink-0 text-[#38bdf8]" />
                 <div>
-                  <span className="text-xs text-[#94a3b8]">
+                  <span className="text-[#94a3b8]">
                     {locale === "tr" ? "Ses & Gramer: " : "Phonology & Grammar: "}
                   </span>
-                  <span>{activeLanguage.keyFeature[locale]} — {activeLanguage.grammarFeature[locale]}</span>
+                  <span>
+                    {activeLanguage.keyFeature[locale]} — {activeLanguage.grammarFeature[locale]}
+                  </span>
                 </div>
               </div>
+
+              {langMeta && (
+                <>
+                  <div className="flex items-start gap-2.5">
+                    <History className="mt-0.5 h-4 w-4 shrink-0 text-[#fbbf24]" />
+                    <div>
+                      <span className="text-[#94a3b8]">
+                        {locale === "tr" ? "Tarihsel Gelişim: " : "Historical Development: "}
+                      </span>
+                      <span>{langMeta.historicalDevelopment[locale]}</span>
+                    </div>
+                  </div>
+                  <div className="flex items-start gap-2.5">
+                    <Link2 className="mt-0.5 h-4 w-4 shrink-0 text-[#7dd3fc]" />
+                    <div>
+                      <span className="text-[#94a3b8]">
+                        {locale === "tr" ? "Diğer Türk Dilleriyle İlişkisi: " : "Relations: "}
+                      </span>
+                      <span>{langMeta.relations[locale]}</span>
+                    </div>
+                  </div>
+                </>
+              )}
             </div>
 
             {activeLanguage.sampleWords.length > 0 && (
@@ -470,7 +555,7 @@ export function LanguageTreeSection({
 
             <div>
               <div className="mb-1.5 text-xs font-semibold text-[#94a3b8]">
-                {locale === "tr" ? "Kullanılan Yazı Sistemleri" : "Current / Historical Scripts"}
+                {locale === "tr" ? "Yazı Sistemleri" : "Scripts"}
               </div>
               <div className="flex flex-wrap gap-1.5">
                 {activeLanguage.currentScripts.map((sc) => (
@@ -491,7 +576,7 @@ export function LanguageTreeSection({
               <span>{copy.sourcesHeading}</span>
             </div>
             <div className="flex flex-wrap gap-1.5">
-              {activeBranch.sourceIds.map((srcId) => {
+              {mergedSourceIds.map((srcId) => {
                 const src = ACADEMIC_SOURCES.find((s) => s.id === srcId);
                 if (!src) return null;
                 return (
@@ -509,6 +594,36 @@ export function LanguageTreeSection({
           </div>
         </div>
       </div>
+
+      {/* Terminology Distinction: Dil, Lehçe, Şive, Ağız */}
+      <section className="rounded-2xl border border-[#e2dacb] bg-[#f1ede4]/65 p-6">
+        <div className="mb-4 flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-[#b45309]">
+          <Scale className="h-4 w-4" />
+          <span>
+            {locale === "tr"
+              ? "Bilimsel Kavram Ayrımı: Dil, Lehçe, Şive ve Ağız"
+              : "Terminological Distinction: Language, Dialect & Regional Variety"}
+          </span>
+        </div>
+        <div className="grid gap-4 md:grid-cols-3">
+          {TERMINOLOGY_DISTINCTION.map((item, idx) => (
+            <div
+              key={idx}
+              className="rounded-xl border border-[#e2dacb] bg-white p-4 shadow-sm"
+            >
+              <h4 className="font-serif text-base font-bold text-[#0f172a]">
+                {item.term[locale]}
+              </h4>
+              <p className="mt-2 text-xs leading-relaxed text-[#0f172a]/80">
+                {item.definition[locale]}
+              </p>
+              <p className="mt-2 rounded bg-[#f8f6f1] px-2.5 py-1.5 text-[11px] font-medium text-[#0e7490]">
+                {item.example[locale]}
+              </p>
+            </div>
+          ))}
+        </div>
+      </section>
 
       {/* Phonological Comparison Matrix */}
       <section className="rounded-2xl border border-[#e2dacb] bg-white p-6 shadow-sm">
@@ -564,27 +679,149 @@ export function LanguageTreeSection({
       </section>
 
       {/* Comparative Word & Etymology Laboratory */}
-      <ComparativeLexiconLab locale={locale} />
+      <ComparativeLexiconLab locale={locale} onNavigateToSource={onNavigateToSource} />
+
+      {/* Cognate vs. Loanword Distinction */}
+      <section className="rounded-2xl border border-[#e2dacb] bg-white p-6 shadow-sm">
+        <div className="mb-4">
+          <span className="text-xs font-bold uppercase tracking-widest text-[#0e7490]">
+            {locale === "tr" ? "Tarihsel Dilbilim Yöntemi" : "Historical Linguistics Method"}
+          </span>
+          <h3 className="mt-1 font-serif text-xl font-bold text-[#0f172a]">
+            {locale === "tr"
+              ? "Ortak Köken (Kalıtsal Akrabalık) ile Ödünçleme Ayrımı"
+              : "Distinguishing Shared Cognates from Borrowed Loanwords"}
+          </h3>
+          <p className="mt-1 text-xs text-[#0f172a]/70">
+            {locale === "tr"
+              ? "İki dilde benzer sözcüklerin bulunması her zaman ortak ata dilden miras olduklarını göstermez; düzenli ses denklikleri ile kültürel ödünçlemeler birbirinden ayrılır."
+              : "Lexical similarity alone does not prove genetic inheritance; historical linguistics separates regular sound-law cognates from cultural loanwords."}
+          </p>
+        </div>
+
+        <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
+          {COGNATE_VS_LOANWORD_EXAMPLES.map((item) => (
+            <div
+              key={item.id}
+              className="flex flex-col justify-between rounded-xl border border-[#e2dacb] bg-[#f8f6f1] p-4"
+            >
+              <div>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-serif text-base font-bold text-[#0f172a]">
+                    {item.word}
+                  </span>
+                  <span
+                    className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                      item.relationType === "cognate"
+                        ? "bg-emerald-100 text-emerald-800"
+                        : "bg-amber-100 text-amber-800"
+                    }`}
+                  >
+                    {item.relationType === "cognate"
+                      ? locale === "tr"
+                        ? "Ortak Köken"
+                        : "Cognate"
+                      : locale === "tr"
+                      ? "Ödünçleme"
+                      : "Loanword"}
+                  </span>
+                </div>
+                <div className="mt-1 text-[11px] font-semibold text-[#0e7490]">
+                  {item.origin[locale]}
+                </div>
+                <p className="mt-2 font-mono text-[11px] text-[#0f172a]/80">
+                  {item.turkicForms}
+                </p>
+                <p className="mt-2 text-xs leading-relaxed text-[#0f172a]/85">
+                  {item.explanation[locale]}
+                </p>
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* Scholarly Classification Debates */}
+      <section className="rounded-2xl border border-[#e2dacb] bg-white p-6 shadow-sm">
+        <div className="mb-4 flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-[#b45309]">
+          <AlertTriangle className="h-4 w-4" />
+          <span>
+            {locale === "tr"
+              ? "Akademisyenler Arasındaki Sınıflandırma Tartışmaları"
+              : "Scholarly Classification Debates"}
+          </span>
+        </div>
+        <div className="grid gap-4 md:grid-cols-2">
+          {CLASSIFICATION_DEBATES.map((debate) => (
+            <div
+              key={debate.id}
+              className="flex flex-col justify-between rounded-xl border border-[#e2dacb] bg-[#f8f6f1] p-4"
+            >
+              <div>
+                <h4 className="font-serif text-base font-bold text-[#0f172a]">
+                  {debate.topic[locale]}
+                </h4>
+                <p className="mt-2 text-xs leading-relaxed text-[#0f172a]/85">
+                  {debate.positions[locale]}
+                </p>
+                <div className="mt-2 text-[11px] font-semibold text-[#0e7490]">
+                  {debate.scholars}
+                </div>
+              </div>
+              <div className="mt-3 flex flex-wrap gap-1.5 border-t border-[#e2dacb] pt-2.5">
+                {debate.sourceIds.map((srcId) => {
+                  const src = ACADEMIC_SOURCES.find((s) => s.id === srcId);
+                  if (!src) return null;
+                  return (
+                    <button
+                      key={src.id}
+                      type="button"
+                      onClick={() => onNavigateToSource(src.id)}
+                      className="focus-museum rounded border border-[#e2dacb] bg-white px-2 py-0.5 text-[11px] font-medium text-[#0f172a] hover:border-[#0e7490] hover:text-[#0e7490]"
+                    >
+                      {src.authorOrInstitution}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
     </div>
   );
 }
 
-function ComparativeLexiconLab({ locale }: { locale: Locale }) {
+function ComparativeLexiconLab({
+  locale,
+  onNavigateToSource,
+}: {
+  locale: Locale;
+  onNavigateToSource: (sourceId: string) => void;
+}) {
   const [cat, setCat] = useState<ComparativeWordRow["category"] | "all">("all");
+  const [selectedWordId, setSelectedWordId] = useState<string>("water");
+
   const rows =
     cat === "all"
       ? COMPARATIVE_LEXICON
       : COMPARATIVE_LEXICON.filter((r) => r.category === cat);
 
+  const activeWord =
+    rows.find((r) => r.id === selectedWordId) || rows[0] || COMPARATIVE_LEXICON[0];
+
   const cats: { id: ComparativeWordRow["category"] | "all"; label: { tr: string; en: string } }[] = [
-    { id: "all", label: { tr: "Tümü", en: "All" } },
+    { id: "all", label: { tr: `Tümü (${COMPARATIVE_LEXICON.length})`, en: `All (${COMPARATIVE_LEXICON.length})` } },
+    { id: "nature", label: { tr: "Doğa (Su, Gök, Taş, Dağ)", en: "Nature" } },
+    { id: "core", label: { tr: "Temel (At, El)", en: "Core (Horse, Hand)" } },
+    { id: "kinship", label: { tr: "Akrabalık (Ana, Ata)", en: "Kinship" } },
     { id: "numeral", label: { tr: "Sayılar", en: "Numerals" } },
-    { id: "kinship", label: { tr: "Akrabalık", en: "Kinship" } },
-    { id: "nature", label: { tr: "Doğa", en: "Nature" } },
-    { id: "daily", label: { tr: "Günlük Yaşam", en: "Daily" } },
+    { id: "daily", label: { tr: "Vücut/Günlük", en: "Daily" } },
     { id: "verb", label: { tr: "Fiiller", en: "Verbs" } },
     { id: "pronoun", label: { tr: "Zamirler", en: "Pronouns" } },
   ];
+
+  const activeSrc = ACADEMIC_SOURCES.find((s) => s.id === activeWord.sourceId);
 
   return (
     <section className="rounded-2xl border border-[#e2dacb] bg-white p-6 shadow-sm">
@@ -592,13 +829,13 @@ function ComparativeLexiconLab({ locale }: { locale: Locale }) {
         <div>
           <h3 className="font-serif text-xl font-bold text-[#0f172a]">
             {locale === "tr"
-              ? "Kelime ve Etimoloji Karşılaştırma Laboratuvarı"
-              : "Comparative Lexicon & Etymology Lab"}
+              ? "Kelime ve Ses Değişimi Karşılaştırma Laboratuvarı"
+              : "Comparative Lexicon & Sound-Shift Lab"}
           </h3>
           <p className="mt-1 text-xs text-[#0f172a]/70">
             {locale === "tr"
-              ? "Clauson (1972) ve Tekin (1991) etimolojik doğrulamasıyla temel sözcüklerin kollar arası düzenli ses değişimleri."
-              : "Regular cross-branch sound correspondences verified against Clauson (1972) and Tekin (1991)."}
+              ? "Su, At, El, Gök, Taş, Ana, Ata ve temel köklerin Eski Türkçe, Orta Türkçe ve çağdaş Türk dillerindeki biçimleri. Ses değişimi açıklamasını görmek için bir satıra tıklayın."
+              : "Old Turkic, Middle Turkic, and modern reflexes of core Turkic words. Click any row to inspect its sound-shift explanation."}
           </p>
         </div>
         <div className="flex flex-wrap gap-1.5">
@@ -619,37 +856,79 @@ function ComparativeLexiconLab({ locale }: { locale: Locale }) {
         </div>
       </div>
 
+      {/* Selected Word Sound Shift Spotlight */}
+      <div className="mb-4 rounded-xl border border-[#0e7490]/30 bg-[#0e7490]/5 p-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="font-serif text-base font-bold text-[#0f172a]">
+            {activeWord.meaning[locale]}{" "}
+            <span className="font-mono text-xs text-[#b45309]">
+              ({activeWord.protoTurkic} → ET {activeWord.oldTurkic} → OT {activeWord.middleTurkic} → Tr. {activeWord.turkish})
+            </span>
+          </div>
+          {activeSrc && (
+            <button
+              type="button"
+              onClick={() => onNavigateToSource(activeSrc.id)}
+              className="focus-museum rounded border border-[#0e7490]/30 bg-white px-2 py-0.5 text-[11px] font-semibold text-[#0e7490] hover:bg-[#0e7490] hover:text-white"
+            >
+              {activeSrc.authorOrInstitution} ({activeSrc.year})
+            </button>
+          )}
+        </div>
+        <p className="mt-1.5 text-xs leading-relaxed text-[#0f172a]/85">
+          <strong>{locale === "tr" ? "Ses Değişimi Açıklaması: " : "Sound Shift Explanation: "}</strong>
+          {activeWord.etymologyNote[locale]}
+        </p>
+      </div>
+
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[820px] border-collapse text-left text-xs">
+        <table className="w-full min-w-[1040px] border-collapse text-left text-xs">
           <thead>
             <tr className="border-b border-[#e2dacb] bg-[#f8f6f1] text-[#0f172a]">
               <th className="p-2.5 font-bold">{locale === "tr" ? "Anlam" : "Gloss"}</th>
               <th className="p-2.5 font-mono font-bold text-[#b45309]">Proto-Türkçe</th>
               <th className="p-2.5 font-mono font-bold">Eski Türkçe</th>
+              <th className="p-2.5 font-mono font-bold text-[#0e7490]">Orta Türkçe</th>
               <th className="p-2.5 font-bold">Türkçe</th>
               <th className="p-2.5 font-bold">Azerbaycan</th>
+              <th className="p-2.5 font-bold">Türkmence</th>
               <th className="p-2.5 font-bold">Kazakça</th>
               <th className="p-2.5 font-bold">Özbekçe</th>
+              <th className="p-2.5 font-bold">Uygurca</th>
+              <th className="p-2.5 font-bold">Tuvaca</th>
               <th className="p-2.5 font-bold">Sahaca</th>
               <th className="p-2.5 font-bold">Çuvaşça</th>
               <th className="p-2.5 font-bold">Halaçça</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-[#e2dacb]">
-            {rows.map((r) => (
-              <tr key={r.id} className="hover:bg-[#f8f6f1]/70">
-                <td className="p-2.5 font-semibold text-[#0f172a]">{r.meaning[locale]}</td>
-                <td className="p-2.5 font-mono font-semibold text-[#b45309]">{r.protoTurkic}</td>
-                <td className="p-2.5 font-mono text-[#0f172a]/85">{r.oldTurkic}</td>
-                <td className="p-2.5 font-mono text-[#0f172a]">{r.turkish}</td>
-                <td className="p-2.5 font-mono text-[#0f172a]/85">{r.azerbaijani}</td>
-                <td className="p-2.5 font-mono text-[#0f172a]/85">{r.kazakh}</td>
-                <td className="p-2.5 font-mono text-[#0f172a]/85">{r.uzbek}</td>
-                <td className="p-2.5 font-mono text-[#0f172a]/85">{r.sakha}</td>
-                <td className="p-2.5 font-mono font-semibold text-[#991b1b]">{r.chuvash}</td>
-                <td className="p-2.5 font-mono text-[#0e7490]">{r.khalaj}</td>
-              </tr>
-            ))}
+            {rows.map((r) => {
+              const isSelected = r.id === activeWord.id;
+              return (
+                <tr
+                  key={r.id}
+                  onClick={() => setSelectedWordId(r.id)}
+                  className={`cursor-pointer transition-colors ${
+                    isSelected ? "bg-[#0e7490]/10" : "hover:bg-[#f8f6f1]/70"
+                  }`}
+                >
+                  <td className="p-2.5 font-semibold text-[#0f172a]">{r.meaning[locale]}</td>
+                  <td className="p-2.5 font-mono font-semibold text-[#b45309]">{r.protoTurkic}</td>
+                  <td className="p-2.5 font-mono text-[#0f172a]/85">{r.oldTurkic}</td>
+                  <td className="p-2.5 font-mono text-[#0e7490]">{r.middleTurkic}</td>
+                  <td className="p-2.5 font-mono font-semibold text-[#0f172a]">{r.turkish}</td>
+                  <td className="p-2.5 font-mono text-[#0f172a]/85">{r.azerbaijani}</td>
+                  <td className="p-2.5 font-mono text-[#0f172a]/85">{r.turkmen}</td>
+                  <td className="p-2.5 font-mono text-[#0f172a]/85">{r.kazakh}</td>
+                  <td className="p-2.5 font-mono text-[#0f172a]/85">{r.uzbek}</td>
+                  <td className="p-2.5 font-mono text-[#0f172a]/85">{r.uyghur}</td>
+                  <td className="p-2.5 font-mono text-[#0f172a]/85">{r.tuvan}</td>
+                  <td className="p-2.5 font-mono text-[#0f172a]/85">{r.sakha}</td>
+                  <td className="p-2.5 font-mono font-semibold text-[#991b1b]">{r.chuvash}</td>
+                  <td className="p-2.5 font-mono text-[#0e7490]">{r.khalaj}</td>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       </div>

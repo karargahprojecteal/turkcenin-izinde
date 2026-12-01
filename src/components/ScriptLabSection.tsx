@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo } from "react";
+import React, { useMemo, useState } from "react";
 import {
   ArrowLeft,
   ArrowRight,
@@ -8,9 +8,15 @@ import {
   Info,
   BookOpen,
   Compass,
+  GitMerge,
+  ScrollText,
 } from "lucide-react";
 import { Locale, UI_COPY } from "@/data/i18n";
-import { ALPHABET_SYSTEMS, AlphabetSystem } from "@/data/alphabets";
+import {
+  ALPHABET_SYSTEMS,
+  SCRIPT_TRANSFORMATIONS,
+  AlphabetSystem,
+} from "@/data/alphabets";
 import { RUNIC_INSCRIPTIONS } from "@/data/inscriptions";
 import { ACADEMIC_SOURCES } from "@/data/bibliography";
 
@@ -28,6 +34,7 @@ export function ScriptLabSection({
   onNavigateToSource,
 }: ScriptLabSectionProps) {
   const copy = UI_COPY[locale];
+  const [selectedInscriptionId, setSelectedInscriptionId] = useState<string>("kul-tigin");
 
   const activeScript: AlphabetSystem = useMemo(() => {
     return (
@@ -36,8 +43,15 @@ export function ScriptLabSection({
     );
   }, [selectedScriptId]);
 
+  const activeInscription = useMemo(() => {
+    return (
+      RUNIC_INSCRIPTIONS.find((i) => i.id === selectedInscriptionId) ||
+      RUNIC_INSCRIPTIONS[0]
+    );
+  }, [selectedInscriptionId]);
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       {/* Header */}
       <div className="border-b border-[#e2dacb] pb-4">
         <h2 className="font-serif text-2xl font-bold text-[#0f172a] sm:text-3xl">
@@ -45,8 +59,8 @@ export function ScriptLabSection({
         </h2>
         <p className="mt-1 text-sm text-[#0f172a]/70">
           {locale === "tr"
-            ? "Türk dillerinin tarih boyunca kullandığı özgün ve uyarlanmış yazı sistemleri, Unicode glif örnekleri ve okuma yönü şemaları."
-            : "Indigenous and adapted writing systems used for Turkic languages, featuring authentic Unicode glyphs and reading-direction visualizers."}
+            ? `Türk dillerinin tarih boyunca kullandığı ${ALPHABET_SYSTEMS.length} yazı sistemi, alfabe dönüşüm hatları ve ${RUNIC_INSCRIPTIONS.length} temel Eski Türkçe yazıtın dört katmanlı (orijinal, transliterasyon, çeviri, açıklama) incelemesi.`
+            : `${ALPHABET_SYSTEMS.length} writing systems used for Turkic languages, comparative script lineage transformations, and four-layer analysis of ${RUNIC_INSCRIPTIONS.length} Old Turkic inscriptions.`}
         </p>
       </div>
 
@@ -54,9 +68,9 @@ export function ScriptLabSection({
       <div
         role="tablist"
         aria-label={locale === "tr" ? "Yazı Sistemleri" : "Writing Systems"}
-        className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3"
+        className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-5"
       >
-        {ALPHABET_SYSTEMS.map((script) => {
+        {ALPHABET_SYSTEMS.map((script, idx) => {
           const isSelected = script.id === activeScript.id;
           return (
             <button
@@ -73,11 +87,11 @@ export function ScriptLabSection({
             >
               <div className="flex items-center justify-between gap-2">
                 <span
-                  className={`font-mono text-[11px] font-bold ${
+                  className={`font-mono text-[10px] font-bold ${
                     isSelected ? "text-[#7dd3fc]" : "text-[#0e7490]"
                   }`}
                 >
-                  {script.era[locale]}
+                  {String(idx + 1).padStart(2, "0")}
                 </span>
                 <span
                   className={`rounded px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase ${
@@ -90,14 +104,14 @@ export function ScriptLabSection({
                 </span>
               </div>
               <div className="mt-2 font-serif text-sm font-bold leading-snug">
-                {script.name[locale]}
+                {script.name[locale].split("(")[0].trim()}
               </div>
               <div
-                className={`mt-1 text-[11px] ${
+                className={`mt-1 line-clamp-1 text-[11px] ${
                   isSelected ? "text-[#cbd5e1]" : "text-[#0f172a]/65"
                 }`}
               >
-                {script.writingSystemType[locale]}
+                {script.era[locale]}
               </div>
             </button>
           );
@@ -130,7 +144,7 @@ export function ScriptLabSection({
           {/* Sample Word Box */}
           <div className="rounded-xl border border-[#b45309]/30 bg-[#0f172a] p-5 text-[#f8f6f1]">
             <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-[#fbbf24]">
-              <span>{locale === "tr" ? "Örnek Yazım" : "Sample Inscription"}</span>
+              <span>{locale === "tr" ? "Örnek Yazım" : "Sample Specimen"}</span>
               <span className="font-mono text-[#7dd3fc]">{activeScript.signCount}</span>
             </div>
 
@@ -168,6 +182,26 @@ export function ScriptLabSection({
             )}
           </div>
 
+          {/* Turkic Variants & Historical Importance */}
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="rounded-xl border border-[#e2dacb] bg-[#f8f6f1] p-4">
+              <div className="text-[11px] font-bold uppercase tracking-wider text-[#0e7490]">
+                {locale === "tr" ? "Kullanıldığı Türkçe Varyantları" : "Turkic Variants Written"}
+              </div>
+              <p className="mt-1.5 text-xs leading-relaxed text-[#0f172a]/85">
+                {activeScript.turkicVariants[locale]}
+              </p>
+            </div>
+            <div className="rounded-xl border border-[#e2dacb] bg-[#f8f6f1] p-4">
+              <div className="text-[11px] font-bold uppercase tracking-wider text-[#b45309]">
+                {locale === "tr" ? "Tarihsel Önemi" : "Historical Significance"}
+              </div>
+              <p className="mt-1.5 text-xs leading-relaxed text-[#0f172a]/85">
+                {activeScript.historicalImportance[locale]}
+              </p>
+            </div>
+          </div>
+
           {/* Scientific Note */}
           {!activeScript.sampleWord.hasFontNote && (
             <div className="rounded-xl border border-[#0e7490]/25 bg-[#0e7490]/5 p-4">
@@ -184,7 +218,7 @@ export function ScriptLabSection({
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#e2dacb] pt-4 text-xs">
             <div className="text-[#0f172a]/75">
               <strong className="text-[#0f172a]">
-                {locale === "tr" ? "Bölge: " : "Region: "}
+                {locale === "tr" ? "Coğrafya: " : "Geography: "}
               </strong>
               {activeScript.region[locale]}
             </div>
@@ -224,13 +258,12 @@ export function ScriptLabSection({
             </h4>
           </div>
 
-          {/* Visual Diagram */}
           <div className="my-6 flex flex-1 items-center justify-center rounded-xl border border-[#e2dacb] bg-white p-6">
             {activeScript.direction === "rtl" && (
               <div className="w-full space-y-4 text-center">
                 <div className="flex items-center justify-between rounded-lg bg-[#f8f6f1] px-4 py-3 font-mono text-xs font-bold text-[#0e7490]">
                   <span>{locale === "tr" ? "Bitiş (Sol)" : "End (Left)"}</span>
-                  <ArrowLeft className="h-5 w-5 animate-pulse text-[#b45309]" />
+                  <ArrowLeft className="h-5 w-5 text-[#b45309]" />
                   <span>{locale === "tr" ? "Başlangıç (Sağ)" : "Start (Right)"}</span>
                 </div>
                 <div className="space-y-2">
@@ -254,7 +287,7 @@ export function ScriptLabSection({
               <div className="w-full space-y-4 text-center">
                 <div className="flex items-center justify-between rounded-lg bg-[#f8f6f1] px-4 py-3 font-mono text-xs font-bold text-[#0e7490]">
                   <span>{locale === "tr" ? "Başlangıç (Sol)" : "Start (Left)"}</span>
-                  <ArrowRight className="h-5 w-5 animate-pulse text-[#b45309]" />
+                  <ArrowRight className="h-5 w-5 text-[#b45309]" />
                   <span>{locale === "tr" ? "Bitiş (Sağ)" : "End (Right)"}</span>
                 </div>
                 <div className="space-y-2">
@@ -289,7 +322,7 @@ export function ScriptLabSection({
                       <span className="rounded bg-[#0f172a] px-1.5 py-0.5 font-mono text-[10px] text-white">
                         S{col}
                       </span>
-                      <div className="w-1.5 flex-1 rounded bg-[#0e7490]/30 my-1.5" />
+                      <div className="my-1.5 w-1.5 flex-1 rounded bg-[#0e7490]/30" />
                       <ArrowDown className="h-4 w-4 text-[#0e7490]" />
                     </div>
                   ))}
@@ -300,8 +333,8 @@ export function ScriptLabSection({
 
           <p className="text-xs leading-relaxed text-[#0f172a]/70">
             {locale === "tr"
-              ? "Not: Eski Uygur yazısı Soğd yatay yazısının 90° saat yönünün tersine döndürülmesiyle dikey hale gelmiş, sütunlar soldan sağa sıralanmıştır."
-              : "Note: Old Uyghur rotated the horizontal Sogdian script 90° counter-clockwise into vertical columns ordered left-to-right."}
+              ? "Not: Dil ile yazı sistemi farklı kavramlardır; aynı Türkçe metin tarih içinde Runik, Uygur, Mani, Brahmi, Süryani, Arap, Kiril ve Latin harfleriyle kaydedilmiştir."
+              : "Note: Language and writing system are independent; Turkic has been written across Runiform, Uyghur, Manichaean, Brahmi, Syriac, Arabic, Cyrillic, and Latin scripts."}
           </p>
         </div>
       </div>
@@ -338,63 +371,216 @@ export function ScriptLabSection({
         </div>
       </section>
 
-      {/* Orkhon, Yenisei, Choyr & Talas Inscriptions Archive */}
+      {/* Comparative Script Transformation & Lineage Module */}
       <section className="rounded-2xl border border-[#e2dacb] bg-white p-6 shadow-sm">
-        <div className="mb-4">
-          <span className="text-xs font-bold uppercase tracking-widest text-[#b45309]">
-            {locale === "tr" ? "Epigrafi Arşivi" : "Epigraphic Archive"}
-          </span>
-          <h3 className="mt-1 font-serif text-xl font-bold text-[#0f172a]">
-            {locale === "tr"
-              ? "Orhun, Yenisey, Çoyr ve Talas Runik Yazıtları"
-              : "Orkhon, Yenisei, Choyr & Talas Runic Inscriptions"}
-          </h3>
+        <div className="mb-4 flex items-start justify-between gap-3">
+          <div>
+            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-[#b45309]">
+              <GitMerge className="h-4 w-4" />
+              <span>
+                {locale === "tr" ? "Karşılaştırmalı Alfabe Dönüşümü" : "Comparative Script Evolution"}
+              </span>
+            </div>
+            <h3 className="mt-1 font-serif text-xl font-bold text-[#0f172a]">
+              {locale === "tr"
+                ? "Alfabelerin Birbirleriyle İlişkileri ve Tarihsel Dönüşüm Hatları"
+                : "Genealogical Relationships & Historical Transformations of Turkic Scripts"}
+            </h3>
+          </div>
         </div>
         <div className="grid gap-4 md:grid-cols-2">
-          {RUNIC_INSCRIPTIONS.map((ins) => (
+          {SCRIPT_TRANSFORMATIONS.map((trItem) => (
             <div
-              key={ins.id}
-              className="flex flex-col justify-between rounded-xl border border-[#e2dacb] bg-[#f8f6f1] p-4"
+              key={trItem.id}
+              className="rounded-xl border border-[#e2dacb] bg-[#f8f6f1] p-4"
             >
-              <div>
-                <div className="flex items-center justify-between gap-2 text-[11px] font-mono text-[#0e7490]">
-                  <span>{ins.date}</span>
-                  <span>{ins.location[locale]}</span>
-                </div>
-                <h4 className="mt-1 font-serif text-lg font-bold text-[#0f172a]">
-                  {ins.name[locale]}
+              <div className="flex items-center justify-between gap-2">
+                <h4 className="font-serif text-base font-bold text-[#0f172a]">
+                  {trItem.lineage[locale]}
                 </h4>
-                <p className="mt-1.5 text-xs leading-relaxed text-[#0f172a]/80">
-                  {ins.historicalContent[locale]}
-                </p>
-                <div className="mt-2.5 rounded-lg bg-[#0f172a] p-2.5 text-xs text-[#f8f6f1]">
-                  <div className="font-mono text-[#7dd3fc]">{ins.excerptTransliteration}</div>
-                  <div className="mt-1 text-[11px] text-[#cbd5e1]">
-                    “{ins.excerptTranslation[locale]}”
-                  </div>
-                </div>
+                <span className="shrink-0 rounded bg-[#0f172a] px-2 py-0.5 font-mono text-[10px] font-semibold text-[#fbbf24]">
+                  {trItem.era}
+                </span>
               </div>
-              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[#e2dacb] pt-2.5 text-[11px] text-[#0f172a]/70">
-                <span>{ins.authorOrPatron[locale]}</span>
-                <div className="flex flex-wrap gap-1">
-                  {ins.sourceIds.map((srcId) => {
-                    const src = ACADEMIC_SOURCES.find((s) => s.id === srcId);
-                    if (!src) return null;
-                    return (
-                      <button
-                        key={src.id}
-                        type="button"
-                        onClick={() => onNavigateToSource(src.id)}
-                        className="focus-museum rounded border border-[#e2dacb] bg-white px-2 py-0.5 font-medium text-[#0f172a] hover:border-[#0e7490] hover:text-[#0e7490]"
-                      >
-                        {src.authorOrInstitution}
-                      </button>
-                    );
-                  })}
-                </div>
+              <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+                {trItem.chain.map((step, i) => (
+                  <React.Fragment key={step}>
+                    {i > 0 && <span className="font-mono text-xs text-[#b45309]">→</span>}
+                    <span className="rounded border border-[#0e7490]/25 bg-white px-2 py-0.5 text-[11px] font-semibold text-[#0e7490]">
+                      {step}
+                    </span>
+                  </React.Fragment>
+                ))}
               </div>
+              <p className="mt-2.5 text-xs leading-relaxed text-[#0f172a]/85">
+                <strong>{locale === "tr" ? "Dönüşüm Mekanizması: " : "Mechanism: "}</strong>
+                {trItem.mechanism[locale]}
+              </p>
+              <p className="mt-1.5 text-xs leading-relaxed text-[#0f172a]/75">
+                <strong>{locale === "tr" ? "Türkçe Tarihine Etkisi: " : "Impact on Turkic: "}</strong>
+                {trItem.turkicImpact[locale]}
+              </p>
             </div>
           ))}
+        </div>
+      </section>
+
+      {/* Interactive Four-Layer Epigraphic Inscriptions Archive */}
+      <section className="rounded-2xl border border-[#e2dacb] bg-white p-6 shadow-sm">
+        <div className="mb-5">
+          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-[#b45309]">
+            <ScrollText className="h-4 w-4" />
+            <span>{locale === "tr" ? "Epigrafi Arşivi · 7 Temel Yazıt" : "Epigraphic Archive · 7 Major Inscriptions"}</span>
+          </div>
+          <h3 className="mt-1 font-serif text-xl font-bold text-[#0f172a]">
+            {locale === "tr"
+              ? "Orhun, Yenisey, Çoyr, Talas ve Şine Usu Yazıtları"
+              : "Orkhon, Yenisei, Choyr, Talas & Shine Usu Inscriptions"}
+          </h3>
+          <p className="mt-1 text-xs text-[#0f172a]/70">
+            {locale === "tr"
+              ? "Her yazıt için orijinal runik metin, akademik transliterasyon, birebir çeviri ve modern Türkçe dilbilimsel açıklama ayrı katmanlarda sunulur."
+              : "Each inscription separates authentic runiform text, scholarly transliteration, literal translation, and modern linguistic commentary."}
+          </p>
+        </div>
+
+        <div className="grid gap-6 lg:grid-cols-12">
+          {/* Inscription Selector */}
+          <div className="space-y-2 lg:col-span-4">
+            {RUNIC_INSCRIPTIONS.map((ins) => {
+              const isSelected = ins.id === activeInscription.id;
+              return (
+                <button
+                  key={ins.id}
+                  type="button"
+                  onClick={() => setSelectedInscriptionId(ins.id)}
+                  className={`focus-museum w-full rounded-xl border p-3.5 text-left transition-all ${
+                    isSelected
+                      ? "border-[#0e7490] bg-[#0f172a] text-white shadow-md"
+                      : "border-[#e2dacb] bg-[#f8f6f1] text-[#0f172a] hover:border-[#0e7490] hover:bg-white"
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2 font-mono text-[11px]">
+                    <span className={isSelected ? "text-[#7dd3fc]" : "text-[#0e7490]"}>
+                      {ins.date}
+                    </span>
+                  </div>
+                  <div className="mt-1 font-serif text-sm font-bold">{ins.name[locale]}</div>
+                  <div className={`mt-0.5 text-[11px] ${isSelected ? "text-[#cbd5e1]" : "text-[#0f172a]/65"}`}>
+                    {ins.location[locale]}
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Selected Inscription 4-Layer Inspector */}
+          <div className="space-y-4 rounded-2xl border border-[#e2dacb] bg-[#f8f6f1] p-5 lg:col-span-8">
+            <div className="flex flex-wrap items-start justify-between gap-2 border-b border-[#e2dacb] pb-3">
+              <div>
+                <span className="font-mono text-xs font-bold text-[#b45309]">
+                  {activeInscription.date} · {activeInscription.location[locale]}
+                </span>
+                <h4 className="mt-1 font-serif text-2xl font-bold text-[#0f172a]">
+                  {activeInscription.name[locale]}
+                </h4>
+                <p className="mt-0.5 text-xs font-medium text-[#0e7490]">
+                  {activeInscription.authorOrPatron[locale]} — {activeInscription.scriptVariant[locale]}
+                </p>
+              </div>
+            </div>
+
+            {/* 4 Separated Text Layers */}
+            <div className="space-y-2.5 rounded-xl bg-[#0f172a] p-4 text-[#f8f6f1]">
+              <div>
+                <div className="text-[10px] font-bold uppercase tracking-widest text-[#fbbf24]">
+                  1. {locale === "tr" ? "Orijinal Runik Metin" : "Original Runiform Text"}
+                </div>
+                <p dir="rtl" className="mt-1 font-serif text-xl tracking-wider text-white sm:text-2xl">
+                  {activeInscription.excerptOriginal}
+                </p>
+              </div>
+              <div className="border-t border-white/10 pt-2">
+                <div className="text-[10px] font-bold uppercase tracking-widest text-[#7dd3fc]">
+                  2. {locale === "tr" ? "Transliterasyon / Çevriyazı" : "Scholarly Transliteration"}
+                </div>
+                <p className="mt-1 font-mono text-xs text-[#e0f2fe]">
+                  {activeInscription.excerptTransliteration}
+                </p>
+              </div>
+              <div className="border-t border-white/10 pt-2">
+                <div className="text-[10px] font-bold uppercase tracking-widest text-emerald-300">
+                  3. {locale === "tr" ? "Birebir Çeviri" : "Literal Translation"}
+                </div>
+                <p className="mt-1 text-sm italic text-[#f8f6f1]">
+                  “{activeInscription.excerptTranslation[locale]}”
+                </p>
+              </div>
+              <div className="border-t border-white/10 pt-2">
+                <div className="text-[10px] font-bold uppercase tracking-widest text-[#cbd5e1]">
+                  4. {locale === "tr" ? "Modern Türkçe Açıklama & Dilbilimsel Not" : "Modern Commentary & Linguistic Note"}
+                </div>
+                <p className="mt-1 text-xs leading-relaxed text-[#cbd5e1]">
+                  {activeInscription.modernExplanation[locale]}
+                </p>
+              </div>
+            </div>
+
+            {/* Historical & Linguistic Metadata Grid */}
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="rounded-xl border border-[#e2dacb] bg-white p-3.5 text-xs">
+                <div className="font-bold uppercase text-[#0e7490]">
+                  {locale === "tr" ? "Bulunuş & Araştırılma Tarihi" : "Discovery & Decipherment"}
+                </div>
+                <p className="mt-1 leading-relaxed text-[#0f172a]/85">
+                  {activeInscription.discoveryAndDecipherment[locale]}
+                </p>
+              </div>
+              <div className="rounded-xl border border-[#e2dacb] bg-white p-3.5 text-xs">
+                <div className="font-bold uppercase text-[#b45309]">
+                  {locale === "tr" ? "Tarihsel Bağlam" : "Historical Context"}
+                </div>
+                <p className="mt-1 leading-relaxed text-[#0f172a]/85">
+                  {activeInscription.historicalContext[locale]}
+                </p>
+              </div>
+              <div className="rounded-xl border border-[#e2dacb] bg-white p-3.5 text-xs">
+                <div className="font-bold uppercase text-[#0f172a]/70">
+                  {locale === "tr" ? "İçerik & Dil Özellikleri" : "Content & Grammar"}
+                </div>
+                <p className="mt-1 leading-relaxed text-[#0f172a]/85">
+                  {activeInscription.historicalContent[locale]} {activeInscription.grammarNotes[locale]}
+                </p>
+              </div>
+              <div className="rounded-xl border border-[#e2dacb] bg-white p-3.5 text-xs">
+                <div className="font-bold uppercase text-[#0f172a]/70">
+                  {locale === "tr" ? "Türk Dili Tarihi Açısından Önemi" : "Importance for Turkic History"}
+                </div>
+                <p className="mt-1 leading-relaxed text-[#0f172a]/85">
+                  {activeInscription.linguisticImportance[locale]}
+                </p>
+              </div>
+            </div>
+
+            {/* Sources */}
+            <div className="flex flex-wrap items-center gap-2 border-t border-[#e2dacb] pt-3">
+              <BookOpen className="h-3.5 w-3.5 text-[#b45309]" />
+              {activeInscription.sourceIds.map((srcId) => {
+                const src = ACADEMIC_SOURCES.find((s) => s.id === srcId);
+                if (!src) return null;
+                return (
+                  <button
+                    key={src.id}
+                    type="button"
+                    onClick={() => onNavigateToSource(src.id)}
+                    className="focus-museum rounded-lg border border-[#e2dacb] bg-white px-2.5 py-1 text-[11px] font-medium text-[#0f172a] hover:border-[#0e7490] hover:text-[#0e7490]"
+                  >
+                    {src.authorOrInstitution} ({src.year})
+                  </button>
+                );
+              })}
+            </div>
+          </div>
         </div>
       </section>
     </div>

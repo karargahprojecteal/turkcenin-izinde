@@ -1,7 +1,7 @@
 # TÜRKÇENİN İZİNDE (TRACING TURKIC) — Akademik Araştırma Genel Bakışı
 
-**Erişim / Derleme Tarihi:** 2026-11-21  
-**Kapsam:** Proto-Türkçeden çağdaş Türk dillerine uzanan tarihsel dilbilim süreci, dil–lehçe–yazı sistemi–alfabe ayrımları, coğrafi yayılım ve birincil yazılı kültür belgeleri.
+**Erişim / Güncelleme Tarihi:** 2026-12-01  
+**Kapsam:** Proto-Türkçeden MÖ 209 Mete Han referansına, Orhun–Yenisey yazıtları ve Turfan hukuk/tıp yazmalarından Tanzimat, Cumhuriyet ve 2026 yılında 38 Türk diline uzanan 13 tarihsel dönem, 10 yazı sistemi, 7 temel yazıt, 16 coğrafi bölge ve 54 doğrulanmış akademik kaynak.
 
 ---
 

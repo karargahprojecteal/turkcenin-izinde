@@ -70,7 +70,7 @@ export function MuseumHeader({
   return (
     <header className="sticky top-0 z-40 border-b border-[#e2dacb] bg-[#f8f6f1]/95 backdrop-blur-md">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="flex h-16 items-center justify-between gap-3">
+        <div className="flex h-16 items-center justify-between gap-2">
           {/* Brand Emblem */}
           <button
             type="button"
@@ -78,13 +78,13 @@ export function MuseumHeader({
               onSelectSection("home");
               setMobileMenuOpen(false);
             }}
-            className="focus-museum flex items-center gap-3 rounded-lg text-left transition-opacity hover:opacity-85"
+            className="focus-museum flex shrink-0 items-center gap-2.5 rounded-lg text-left transition-opacity hover:opacity-85"
           >
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[#b45309]/40 bg-[#0f172a] text-[#fbbf24] shadow-sm">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#b45309]/40 bg-[#0f172a] text-[#fbbf24] shadow-sm">
               <OrkhonEmblemSvg className="h-5 w-5" />
             </div>
             <div className="hidden sm:block shrink-0">
-              <div className="font-serif text-sm font-bold tracking-[0.14em] text-[#0f172a] whitespace-nowrap">
+              <div className="font-serif text-xs font-bold tracking-[0.12em] text-[#0f172a] whitespace-nowrap xl:text-sm">
                 {copy.brandTitle}
               </div>
               <div className="hidden text-[11px] font-medium text-[#0e7490] 2xl:block whitespace-nowrap">
@@ -96,7 +96,7 @@ export function MuseumHeader({
           {/* Desktop Navigation */}
           <nav
             aria-label={locale === "tr" ? "Ana Gezinti" : "Primary Navigation"}
-            className="hidden min-w-0 flex-1 items-center justify-center gap-0.5 overflow-x-auto xl:flex"
+            className="hidden min-w-0 flex-1 items-center justify-start gap-0.5 overflow-x-auto py-1 xl:flex 2xl:justify-center"
           >
             {NAV_ITEMS.map(({ id, labelKey, icon: Icon }) => {
               const isActive = activeSection === id;
@@ -106,7 +106,7 @@ export function MuseumHeader({
                   type="button"
                   onClick={() => onSelectSection(id)}
                   aria-current={isActive ? "page" : undefined}
-                  className={`focus-museum flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2 py-1.5 text-xs font-semibold transition-all ${
+                  className={`focus-museum flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg px-2 py-1.5 text-[11px] font-semibold transition-all 2xl:px-2.5 2xl:text-xs ${
                     isActive
                       ? "bg-[#0f172a] text-[#f8f6f1] shadow-sm"
                       : "text-[#0f172a]/75 hover:bg-[#f1ede4] hover:text-[#0f172a]"

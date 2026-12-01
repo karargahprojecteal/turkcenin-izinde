@@ -10,22 +10,39 @@ import {
   Landmark,
   BookOpen,
   ArrowRight,
+  Crown,
+  Feather,
+  MapPin,
 } from "lucide-react";
 import { Locale, UI_COPY } from "@/data/i18n";
 import { HISTORICAL_PERIODS } from "@/data/periods";
+import { HISTORICAL_STATES } from "@/data/earlyHistoryStates";
 import { TURKIC_BRANCHES } from "@/data/languageFamily";
 import { ALPHABET_SYSTEMS } from "@/data/alphabets";
+import { RUNIC_INSCRIPTIONS } from "@/data/inscriptions";
+import { LITERATURE_PERIODS, LITERARY_MASTERWORKS } from "@/data/literature";
 import { HISTORICAL_ARTIFACTS } from "@/data/artifacts";
+import { ATLAS_REGIONS } from "@/data/atlasLocations";
 import { ACADEMIC_SOURCES } from "@/data/bibliography";
 import { SectionId } from "./types";
 
-type SearchCategory = "all" | "period" | "language" | "script" | "artifact" | "source";
+export type SearchCategory =
+  | "all"
+  | "period"
+  | "state"
+  | "language"
+  | "script"
+  | "literature"
+  | "atlas"
+  | "artifact"
+  | "source";
 
 interface SearchResultItem {
   id: string;
   category: Exclude<SearchCategory, "all">;
   title: string;
   subtitle: string;
+  keywords?: string;
   targetSection: SectionId;
   targetId: string;
 }
@@ -34,7 +51,11 @@ interface GlobalSearchModalProps {
   locale: Locale;
   isOpen: boolean;
   onClose: () => void;
-  onNavigateResult: (section: SectionId, itemId: string, category: Exclude<SearchCategory, "all">) => void;
+  onNavigateResult: (
+    section: SectionId,
+    itemId: string,
+    category: Exclude<SearchCategory, "all">
+  ) => void;
 }
 
 export function GlobalSearchModal({
@@ -73,8 +94,21 @@ export function GlobalSearchModal({
         category: "period",
         title: p.title[locale],
         subtitle: `${p.dateLabel[locale]} · ${p.region[locale]}`,
+        keywords: `${p.keyFigures.join(" ")} ${p.keyWorks.join(" ")} ${p.summary[locale]}`,
         targetSection: "timeline",
         targetId: p.id,
+      });
+    }
+
+    for (const st of HISTORICAL_STATES) {
+      items.push({
+        id: `state-${st.id}`,
+        category: "state",
+        title: st.name[locale],
+        subtitle: `${st.dateRange} · ${st.geography[locale]}`,
+        keywords: `${st.governance[locale]} ${st.writtenSources[locale]}`,
+        targetSection: "early-states",
+        targetId: st.id,
       });
     }
 
@@ -93,6 +127,7 @@ export function GlobalSearchModal({
           category: "language",
           title: `${l.name[locale]} (${l.nativeName})`,
           subtitle: `${b.name[locale]} · ${l.region[locale]}`,
+          keywords: `${l.alternativeNames?.join(" ") ?? ""} ${l.countries[locale]}`,
           targetSection: "tree",
           targetId: b.id,
         });
@@ -105,8 +140,57 @@ export function GlobalSearchModal({
         category: "script",
         title: s.name[locale],
         subtitle: `${s.era[locale]} · ${s.writingSystemType[locale]}`,
+        keywords: s.turkicVariants[locale],
         targetSection: "alphabets",
         targetId: s.id,
+      });
+    }
+
+    for (const ins of RUNIC_INSCRIPTIONS) {
+      items.push({
+        id: `ins-${ins.id}`,
+        category: "script",
+        title: ins.name[locale],
+        subtitle: `${ins.date} · ${ins.location[locale]}`,
+        keywords: `${ins.authorOrPatron[locale]} ${ins.excerptTransliteration}`,
+        targetSection: "alphabets",
+        targetId: "gokturk-runic",
+      });
+    }
+
+    for (const lp of LITERATURE_PERIODS) {
+      items.push({
+        id: `litp-${lp.id}`,
+        category: "literature",
+        title: lp.name[locale],
+        subtitle: `${lp.era} · ${lp.keyGenres[locale]}`,
+        keywords: lp.majorAuthorsAndWorks.join(" "),
+        targetSection: "literature",
+        targetId: lp.id,
+      });
+    }
+
+    for (const mw of LITERARY_MASTERWORKS) {
+      items.push({
+        id: `litw-${mw.id}`,
+        category: "literature",
+        title: `${mw.title} — ${mw.author}`,
+        subtitle: `${mw.period[locale]} · ${mw.date}`,
+        keywords: mw.significance[locale],
+        targetSection: "literature",
+        targetId: mw.id,
+      });
+    }
+
+    for (const reg of ATLAS_REGIONS) {
+      items.push({
+        id: `atlas-${reg.id}`,
+        category: "atlas",
+        title: reg.name[locale],
+        subtitle: `${reg.eraLabel[locale]} · ${reg.languages[locale]}`,
+        keywords: reg.historicalSignificance[locale],
+        targetSection: "atlas",
+        targetId: reg.id,
       });
     }
 
@@ -116,6 +200,7 @@ export function GlobalSearchModal({
         category: "artifact",
         title: a.title[locale],
         subtitle: `${a.date} · ${a.location[locale]}`,
+        keywords: a.description[locale],
         targetSection: "artifacts",
         targetId: a.id,
       });
@@ -127,6 +212,7 @@ export function GlobalSearchModal({
         category: "source",
         title: `${src.authorOrInstitution} (${src.year})`,
         subtitle: src.supports[locale],
+        keywords: src.citation,
         targetSection: "sources",
         targetId: src.id,
       });
@@ -143,10 +229,11 @@ export function GlobalSearchModal({
         const matchesQ =
           !q ||
           item.title.toLowerCase().includes(q) ||
-          item.subtitle.toLowerCase().includes(q);
+          item.subtitle.toLowerCase().includes(q) ||
+          (item.keywords?.toLowerCase().includes(q) ?? false);
         return matchesCat && matchesQ;
       })
-      .slice(0, 24);
+      .slice(0, 30);
   }, [allItems, category, query]);
 
   if (!isOpen) return null;
@@ -155,10 +242,16 @@ export function GlobalSearchModal({
     switch (cat) {
       case "period":
         return Clock;
+      case "state":
+        return Crown;
       case "language":
         return GitBranch;
       case "script":
         return Languages;
+      case "literature":
+        return Feather;
+      case "atlas":
+        return MapPin;
       case "artifact":
         return Landmark;
       case "source":
@@ -169,8 +262,11 @@ export function GlobalSearchModal({
   const categoryLabels: Record<SearchCategory, { tr: string; en: string }> = {
     all: { tr: "Tümü", en: "All" },
     period: { tr: "Dönemler", en: "Periods" },
+    state: { tr: "Devletler", en: "States" },
     language: { tr: "Diller", en: "Languages" },
-    script: { tr: "Alfabeler", en: "Scripts" },
+    script: { tr: "Yazı & Yazıt", en: "Scripts" },
+    literature: { tr: "Edebiyat", en: "Literature" },
+    atlas: { tr: "Atlas", en: "Atlas" },
     artifact: { tr: "Eserler", en: "Artifacts" },
     source: { tr: "Kaynakça", en: "Sources" },
   };
@@ -210,22 +306,32 @@ export function GlobalSearchModal({
 
         {/* Category Filter Pills */}
         <div className="flex flex-wrap gap-1.5 border-b border-[#e2dacb] bg-[#f1ede4]/60 px-4 py-2.5">
-          {(["all", "period", "language", "script", "artifact", "source"] as const).map(
-            (cat) => (
-              <button
-                key={cat}
-                type="button"
-                onClick={() => setCategory(cat)}
-                className={`focus-museum rounded-md px-2.5 py-1 text-xs font-semibold transition-colors ${
-                  category === cat
-                    ? "bg-[#0f172a] text-white"
-                    : "bg-white text-[#0f172a]/75 hover:text-[#0e7490]"
-                }`}
-              >
-                {categoryLabels[cat][locale]}
-              </button>
-            )
-          )}
+          {(
+            [
+              "all",
+              "period",
+              "state",
+              "language",
+              "script",
+              "literature",
+              "atlas",
+              "artifact",
+              "source",
+            ] as const
+          ).map((cat) => (
+            <button
+              key={cat}
+              type="button"
+              onClick={() => setCategory(cat)}
+              className={`focus-museum rounded-md px-2.5 py-1 text-xs font-semibold transition-colors ${
+                category === cat
+                  ? "bg-[#0f172a] text-white"
+                  : "bg-white text-[#0f172a]/75 hover:text-[#0e7490]"
+              }`}
+            >
+              {categoryLabels[cat][locale]}
+            </button>
+          ))}
         </div>
 
         {/* Results */}
